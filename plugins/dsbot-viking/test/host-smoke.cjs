@@ -1,6 +1,8 @@
 // Run from this directory with ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" test/host-smoke.cjs.
 // Reads only the peer modules from the shipped Desktop app. Does not start DSH or install the bundle.
 const assert = require('node:assert/strict')
+const { mkdtempSync, rmSync } = require('node:fs')
+const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { registerHooks } = require('node:module')
@@ -13,6 +15,8 @@ const hook = registerHooks({ resolve(specifier, context, next) {
   const target = context.parentURL === root ? keys.get(specifier) : undefined
   return target ? next(pathToFileURL(target).href, context) : next(specifier, context)
 } })
+
+const profileDir = mkdtempSync(join(tmpdir(), 'dsbot-viking-host-smoke-'))
 
 ;(async () => {
   const { apply, inject } = await import(root)
@@ -33,6 +37,7 @@ const hook = registerHooks({ resolve(specifier, context, next) {
   let chatSessionId = execSession.id
   const owned = id => [execSession.id, groupSession.id, taskSession.id].includes(id)
   apply({
+    get(name) { return name === 'profileContext' ? { dir: profileDir } : undefined },
     dsBotPlugins: { registerPlugin(desc) { owner = desc; return () => {} } },
     tools: { register(def, options) { tools.set(def.name, { def, options }) } },
     credentials: {
@@ -88,4 +93,7 @@ const hook = registerHooks({ resolve(specifier, context, next) {
   assert.equal(options.when({ agent: { session: execSession } }), false)
   assert.equal(provision.options.when({ agent: { session: execSession } }), false)
   console.log('Installed DSH peers: six tool schemas, credential reference, native ownership mount and revoke passed; private-only recall and Main-Bot provisioning gates held (no profile writes)')
-})().catch(error => { console.error(error); process.exitCode = 1 }).finally(() => hook.deregister())
+})().catch(error => { console.error(error); process.exitCode = 1 }).finally(() => {
+  hook.deregister()
+  rmSync(profileDir, { recursive: true, force: true })
+})

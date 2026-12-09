@@ -37,8 +37,7 @@ npm --cache "$cache" pack --dry-run --ignore-scripts
 
 ```sh
 app='/Applications/DS Bot.app/Contents'
-DSH_PROFILE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/dsbot-viking-smoke.XXXXXX")" \
-  DSH_INSTALL_DIR="$app/Resources/app.asar" \
+DSH_INSTALL_DIR="$app/Resources/app.asar" \
   ELECTRON_RUN_AS_NODE=1 "$app/MacOS/DS Bot" test/host-smoke.cjs
 ```
 
@@ -47,6 +46,7 @@ DSH_PROFILE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/dsbot-viking-smoke.XXXXXX")" \
 - `dsBotPlugins` 是 ds-bot bundle 在运行期 `ctx.provide` 的真实 Cordis 服务（因此不出现在 host Service 目录里，属正常），提供 `registerPlugin`（即 `defineBotPlugin`）、`unregisterPlugin`、`listPlugins`、`getSlotActive`。
 - `defineBotPlugin` 要求 `mount(host)`，且 `execution` 只接受 `trusted-worker`；`createPluginHost` 给出的 host 含 `ctx`、`rt`、`registerTool`、`addSystemPrompt`、`pluginDataDir(botId)` 等。
 - `host.rt` 提供本插件依赖的 `selfOf`、`chatOf`、`groupOwners`、`taskOwners`、`redactSecrets`、`redactGroupVault(sessionId, value, options)`、`groupVaultUnavailable()`。
+- 桌面端由 DSH 的 `profileContext.dir` 提供待重试消息的目录位置，CLI 测试可使用 `DSH_PROFILE_DIR`。
 - 事件签名对齐：`agent/pre-step`（waterfall，payload 带 `signal`）、`agent/created`（serial）、`session/event`（emit）、`session/flush`（parallel）。
 - 已装 peer `@deepseek-ai/dsh-tools`、`dsh-llm`、`dsh-credentials` 均为 `0.2.2-rc.5`，落在声明的 `>=0.2.2-rc.5 <0.3.0-0` 内。
 

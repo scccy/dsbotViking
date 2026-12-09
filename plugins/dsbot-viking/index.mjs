@@ -23,7 +23,7 @@ export function apply(ctx, config = {}) {
     return botId !== undefined && hostRuntime.chatOf(botId) === session.id
       && !hostRuntime.groupOwners.has(session.id) && !hostRuntime.taskOwners.has(session.id)
   }
-  const root = process.env.DSH_PROFILE_DIR
+  const root = ctx.get?.('profileContext')?.dir ?? process.env.DSH_PROFILE_DIR
   const runtime = createRuntime(config, {
     ownerOf: mode === 'host' ? hostOwnerOf : undefined,
     allowCapture: mode === 'host' ? isPrivateChat : undefined,
