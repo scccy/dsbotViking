@@ -1,0 +1,24 @@
+{
+  "name": "@local/dsbot-viking",
+  "version": "0.1.7",
+  "private": true,
+  "type": "module",
+  "main": "./index.mjs",
+  "description": "Scoped OpenViking memory for project-specific DS Bots",
+  "license": "Apache-2.0",
+  "engines": { "node": "^22.19.0 || >=24" },
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "exports": {
+    ".": "./index.mjs",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["*.mjs", "cordis.patch.yml", "locale", "icon.svg", "vendor", "examples/pilot.json", "README.md", "NOTICE.md", "LICENSE"],
+  "peerDependencies": {
+    "@deepseek-ai/dsh-credentials": ">=0.2.2-rc.5 <0.3.0-0",
+    "@deepseek-ai/dsh-llm": ">=0.2.2-rc.5 <0.3.0-0",
+    "@deepseek-ai/dsh-tools": ">=0.2.2-rc.5 <0.3.0-0"
+  },
+  "scripts": { "test": "node --test test/*.test.mjs" }
+}

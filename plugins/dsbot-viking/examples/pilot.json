@@ -1,0 +1,33 @@
+{
+  "enabled": false,
+  "ownerMode": "host",
+  "endpoint": "https://openviking.example.invalid",
+  "account": "web-project-team",
+  "sharedRoot": "viking://resources/team-standards",
+  "bots": {
+    "replace-with-real-bot-id-a": {
+      "user": "project-a-frontend",
+      "credential": "OV_PROJECT_A_FRONTEND",
+      "projectId": "project-a",
+      "projectRoot": "viking://resources/projects/project-a",
+      "capture": false,
+      "publish": false
+    },
+    "replace-with-real-bot-id-b": {
+      "user": "project-b-frontend",
+      "credential": "OV_PROJECT_B_FRONTEND",
+      "projectId": "project-b",
+      "projectRoot": "viking://resources/projects/project-b",
+      "capture": false,
+      "publish": false
+    }
+  },
+  "provision": {
+    "enabled": false,
+    "credential": "OV_ADMIN_KEY",
+    "bots": [
+      "replace-with-real-bot-id-a",
+      "replace-with-real-bot-id-b"
+    ]
+  }
+}

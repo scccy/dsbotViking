@@ -1,0 +1,5 @@
+- insert:
+    - id: dsbot-viking
+      name: '@local/dsbot-viking'
+      config:
+        enabled: false
