@@ -282,6 +282,13 @@ test('status reports an unreadable slot without guessing', async () => {
   assert.deepEqual(out.map(entry => entry.status), ['unreadable', 'unbound'])
 })
 
+test('Bot Settings status only opens the selected credential slot', async () => {
+  const { provisioner, credentials, events } = server()
+  credentials.set('OV_B', 'development.project-b-frontend.stored')
+  assert.deepEqual((await provisioner.status(undefined, 'a-bot')).map(entry => [entry.botId, entry.status]), [['a-bot', 'unbound']])
+  assert.deepEqual(events, [])
+})
+
 test('status distinguishes an invalid binding from an unavailable identity check', async () => {
   const { provisioner, credentials, events } = server({ healthStatus: 503 })
   credentials.set('OV_A', 'malformed-key')

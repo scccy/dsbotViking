@@ -10,10 +10,10 @@
 
 ## 自动开户与密钥绑定
 
-管理端用一个显式工具完成开户，运行时链路不碰管理密钥。
+支持 OpenViking 区块的 DS Bot 客户端可在本机打开「设置 → 团队 → Bot」，选中 Bot 后核对项目和用户名，再点击「创建并绑定」。页面显示单个 Bot 的绑定状态，Key 直接保存在宿主凭据存储。使用旧版客户端时，可以在主 Bot 私聊调用 `dsbot_viking_provision`。
 
 - **目标只有一个来源**：每个 Bot 用哪个 OpenViking `user`、把 key 存进哪个凭据引用，都直接取自运行时同一份、已通过 `buildRouter` 校验的 `bots` 绑定。`provision` 只写 `enabled`、管理引用 `credential`，以及可选的 `bots`（非空的 Bot ID 列表；省略表示覆盖全部已绑定 Bot）。这样不会再出现「配置里写的是 A、provision 里写的是 B」导致开户成功却没绑上的情况；管理引用与任何运行时 Bot 引用重合——包括本次没被 `bots` 选中的 Bot——都会在激活期直接报错；`bots` 传空数组按配置错误处理。
-- **入口与授权**：管理权限来自显式的 `provision.enabled` 配置，以及「只有主 Bot 的主私聊可用」这一宿主判定（`isMain` + 私聊，群/任务会话不可用）。模型传入的 `confirm: "bind"` 只是本次调用的确认参数，**不是授权**，也不能用来授权吊销旧 Key；真正的管理动作由配置启用与宿主判定共同决定。`action: "status"` 只读。
+- **入口与授权**：开户要求显式开启 `provision.enabled`，并由本机可写的 Bot 设置或主 Bot 的主私聊发起。设置入口要求项目与服务器配置一致，一次处理一个 Bot。私聊工具由宿主校验 `isMain` 和会话归属，`confirm: "bind"` 确认本次调用，`action: "status"` 只读。
 - **管理引用按需解析**：一轮里如果所有 Bot 都已绑定且核验通过，就完全不解析管理凭据；只有确实要新建用户时才解析一次。
 - **空槽确认**：开户和每次写入前，必须同时满足 `resolve()` 无返回值，且 `describe()` 明确返回 `configured: false` 和 `writable: true`。读取失败、状态不明或槽位已配置时停止该 Bot 的开户或写入。
 - **已绑定**：用 `/health` 核验 `account`、`user`、`role=user`。通过 → `reused`；身份不符 → `conflict`，**保留槽里现值**；服务器不可达 → `verification-unavailable`，同样不动现值。都不创建、不覆盖、不发管理请求。
@@ -31,7 +31,7 @@ cache=$(mktemp -d "${TMPDIR:-/tmp}/dsbot-viking-npm.XXXXXX")
 npm --cache "$cache" pack --dry-run --ignore-scripts
 ```
 
-上面的独立缓存也适用于默认 npm 缓存不可写的环境。当前基线为 41 项测试通过，打包预检列出 21 个文件。测试核对发布入口、patch、语言文件、图标、许可证、相对模块引用和上游文件 SHA-256，并检查示例使用凭据引用名和 `.invalid` 端点。
+上面的独立缓存也适用于默认 npm 缓存不可写的环境。测试核对发布入口、patch、语言文件、图标、许可证、相对模块引用和上游文件 SHA-256，并检查示例使用凭据引用名和 `.invalid` 端点。
 
 从插件源码目录运行以下 macOS 宿主冒烟。命令从已安装的 DS Bot 加载 DSH peers，使用空的临时 profile 目录。
 

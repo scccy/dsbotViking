@@ -32,19 +32,6 @@ export function apply(ctx, config = {}) {
     stateDir: root ? join(root, 'dsbot-viking-state-v1') : undefined,
     warn: message => ctx.logger?.warn?.(`[dsbot-viking] ${message}`),
   })
-  if (mode === 'host' && runtime.size) {
-    ctx.effect(() => ctx.dsBotPlugins.registerPlugin({
-      id: 'dsbot-viking-memory', name: 'DS Bot project memory', packageName: '@local/dsbot-viking',
-      category: 'data', execution: 'trusted-worker', supportsPerBot: false,
-      mount(host) {
-        const rt = host.rt
-        if (!['selfOf', 'chatOf', 'redactSecrets', 'redactGroupVault', 'groupVaultUnavailable'].every(name => typeof rt?.[name] === 'function')
-          || !rt.groupOwners || !rt.taskOwners) throw new Error('DS Bot owner and vault interfaces are unavailable')
-        hostRuntime = rt
-        return { dispose() { if (hostRuntime === rt) hostRuntime = undefined } }
-      },
-    }), 'dsbotViking.registerNativePlugin')
-  }
   mountRuntime(ctx, runtime, defineTool, createUserMessage)
 
   const warn = message => ctx.logger?.warn?.(`[dsbot-viking] ${message}`)
@@ -57,6 +44,34 @@ export function apply(ctx, config = {}) {
     })
   } catch (error) {
     warn(`provisioning disabled: ${error.message}`)
+  }
+  if (mode === 'host' && runtime.size) {
+    ctx.effect(() => ctx.dsBotPlugins.registerPlugin({
+      id: 'dsbot-viking-memory', name: 'DS Bot project memory', packageName: '@local/dsbot-viking',
+      category: 'data', execution: 'trusted-worker', supportsPerBot: false,
+      mount(host) {
+        const rt = host.rt
+        if (!['selfOf', 'chatOf', 'redactSecrets', 'redactGroupVault', 'groupVaultUnavailable'].every(name => typeof rt?.[name] === 'function')
+          || !rt.groupOwners || !rt.taskOwners) throw new Error('DS Bot owner and vault interfaces are unavailable')
+        hostRuntime = rt
+        return {
+          async openVikingSettings({ botId, projectId, bind, signal }) {
+            const target = provisioner?.targets.find(item => item.botId === botId)
+            if (!target || hostRuntime !== rt || rt.botOf?.(botId) === undefined) return { status: 'unconfigured' }
+            const view = { projectId: target.projectId, user: target.user }
+            if (!bind) {
+              const [entry] = await provisioner.status(signal, botId)
+              return { ...view, status: entry.status }
+            }
+            if (projectId !== target.projectId) return { ...view, status: 'project-changed' }
+            // Closing Settings must not interrupt storing a key after user creation.
+            const result = await provisioner.run({ only: [botId], botExists: id => hostRuntime === rt && rt.botOf(id) !== undefined })
+            return { ...view, status: result.ok ? 'bound' : result.report[0].status }
+          },
+          dispose() { if (hostRuntime === rt) hostRuntime = undefined },
+        }
+      },
+    }), 'dsbotViking.registerNativePlugin')
   }
   if (provisioner) {
     const canProvision = session => Boolean(session) && mode === 'host' && hostRuntime !== undefined

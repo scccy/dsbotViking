@@ -41,7 +41,7 @@ export function provisionTargets(config) {
   if (unknown.length) throw new Error(`Provisioning selects Bot IDs that are not bound: ${unknown.join(', ')}`)
   const targets = selected.map(botId => {
     const binding = bindings.get(botId)
-    return Object.freeze({ botId, user: binding.user, credential: binding.credential })
+    return Object.freeze({ botId, user: binding.user, credential: binding.credential, projectId: binding.projectId })
   })
   if (!targets.length) throw new Error('Provisioning has no bound Bot to prepare')
   return Object.freeze({ adminCredential, targets: Object.freeze(targets) })
@@ -190,14 +190,15 @@ export function createProvisioner(config, { resolveCredential, saveCredential, d
     size: spec.targets.length,
     adminCredential: spec.adminCredential,
     targets: spec.targets,
-    async status(signal) {
+    async status(signal, onlyBotId) {
       const out = []
       for (const target of spec.targets) {
+        if (onlyBotId !== undefined && target.botId !== onlyBotId) continue
         const slot = await readSlot(target)
         if (slot.state === 'unreadable') { out.push(entry(target, 'unreadable')); continue }
         if (slot.state === 'empty') {
           const blocker = await emptySlotBlocker(target)
-          const status = blocker === 'conflict' ? 'conflict' : blocker === 'credential-store-unreadable' ? 'unreadable' : 'unbound'
+          const status = blocker === 'credential-store-unreadable' ? 'unreadable' : blocker ?? 'unbound'
           out.push(entry(target, status))
           continue
         }
